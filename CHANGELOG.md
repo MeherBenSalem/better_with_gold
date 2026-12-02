@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.3
+
+Fixes a server crash on every version when a band was on the Focus order and none of that player's sellswords were
+loaded. Full notes: [patchnotes/2.0.3.md](patchnotes/2.0.3.md).
+
 ## 2.0.2
 
 On Minecraft 26.3 the roster's tabs, list and buttons respond to left-click again; 26.3 numbers mouse buttons
