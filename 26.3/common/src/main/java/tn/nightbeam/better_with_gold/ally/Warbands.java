@@ -749,6 +749,9 @@ public final class Warbands {
 	}
 
 	public static LivingEntity focusFor(AllyEntity ally) {
+		if (ally == null) {
+			return null;
+		}
 		UUID owner = ally.ownerId();
 		WarbandState s = owner == null ? null : STATES.get(owner);
 		if (s == null || s.orderValue() != Order.FOCUS || s.focus == null || !(ally.level() instanceof ServerLevel level)) {
@@ -1116,7 +1119,7 @@ public final class Warbands {
 		if (s == null) {
 			return;
 		}
-		if (s.orderValue() == Order.FOCUS && focusFor(firstAlly(owner)) == null) {
+		if (s.orderValue() == Order.FOCUS && !focusStillValid(owner, s)) {
 			s.order = Order.FOLLOW.id();
 			s.focus = null;
 			for (AllyEntity a : liveAllies(owner.getUUID())) {
@@ -1165,6 +1168,21 @@ public final class Warbands {
 	private static AllyEntity firstAlly(ServerPlayer owner) {
 		List<AllyEntity> band = liveAllies(owner.getUUID());
 		return band.isEmpty() ? null : band.get(0);
+	}
+
+	// The Focus order lasts while its target is alive. With a sellsword loaded we look the target up in that
+	// sellsword's level, as before. With none loaded (all fallen, sent to camp or out of range) there is no ally to
+	// ask, so we look in the leader's level instead of dereferencing a missing ally (server crash, 2.0.2 and older).
+	private static boolean focusStillValid(ServerPlayer owner, WarbandState s) {
+		AllyEntity first = firstAlly(owner);
+		if (first != null) {
+			return focusFor(first) != null;
+		}
+		if (s.focus == null || !(owner.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		Entity e = level.getEntity(s.focus);
+		return e instanceof LivingEntity living && living.isAlive();
 	}
 
 	// ---- client sync ----
