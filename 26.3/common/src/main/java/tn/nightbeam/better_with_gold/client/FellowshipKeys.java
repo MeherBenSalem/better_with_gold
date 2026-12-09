@@ -15,12 +15,19 @@ public final class FellowshipKeys {
 	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Compat.id(Constants.MOD_ID, "fellowship"));
 	public static final KeyMapping WHEEL = new KeyMapping("key.better_with_gold.command_wheel", InputConstants.KEY_G, CATEGORY);
 	public static final KeyMapping ROSTER = new KeyMapping("key.better_with_gold.roster", InputConstants.KEY_U, CATEGORY);
+	/** Unbound until the player picks a key in Controls. */
+	public static final KeyMapping TOGGLE_PARTY_FRAMES = new KeyMapping("key.better_with_gold.toggle_party_frames", InputConstants.UNKNOWN.getValue(), CATEGORY);
+
+	static {
+		tn.nightbeam.better_with_gold.core.HudPrefs.setFile(() -> tn.nightbeam.better_with_gold.platform.Services.PLATFORM.configDirectory()
+				.resolve(tn.nightbeam.better_with_gold.Constants.MOD_ID).resolve("client.json"));
+	}
 
 	private FellowshipKeys() {
 	}
 
 	public static List<KeyMapping> all() {
-		return List.of(WHEEL, ROSTER);
+		return List.of(WHEEL, ROSTER, TOGGLE_PARTY_FRAMES);
 	}
 
 	public static void tick(Minecraft minecraft) {
@@ -32,6 +39,9 @@ public final class FellowshipKeys {
 				Entity target = minecraft.crosshairPickEntity;
 				minecraft.gui.setScreen(new CommandWheelScreen(target == null ? -1 : target.getId(), target == null ? "" : target.getName().getString()));
 			}
+		}
+		while (TOGGLE_PARTY_FRAMES.consumeClick()) {
+			tn.nightbeam.better_with_gold.core.HudPrefs.togglePartyFrames();
 		}
 		while (ROSTER.consumeClick()) {
 			if (minecraft.gui.screen() == null) {

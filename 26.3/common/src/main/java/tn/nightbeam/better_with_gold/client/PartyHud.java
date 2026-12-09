@@ -22,7 +22,7 @@ public final class PartyHud {
 
 	public static void render(Canvas c, long gameTime) {
 		List<ClientFellowship.Member> party = ClientFellowship.party();
-		if (ClientFellowship.rosterOpen()) {
+		if (ClientFellowship.rosterOpen() || !tn.nightbeam.better_with_gold.core.HudPrefs.showPartyFrames()) {
 			return;
 		}
 		if (party.isEmpty() && ClientFellowship.roster() == 0) {

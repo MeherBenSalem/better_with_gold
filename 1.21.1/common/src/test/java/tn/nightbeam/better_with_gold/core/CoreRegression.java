@@ -24,6 +24,7 @@ public final class CoreRegression {
 		records();
 		classes();
 		config();
+		hudPrefs();
 		recruits();
 		System.out.println("CoreRegression: " + checks + " checks passed");
 	}
@@ -188,6 +189,21 @@ public final class CoreRegression {
 		c = FellowshipConfig.load(file);
 		check(c.partySize == 6, "a broken config falls back to defaults");
 		FellowshipConfig.INSTANCE = new FellowshipConfig();
+	}
+
+	private static void hudPrefs() throws Exception {
+		Path file = Files.createTempDirectory("fellowship-hud").resolve("better_with_gold").resolve("client.json");
+		HudPrefs.setFile(() -> file);
+		check(HudPrefs.showPartyFrames(), "party frames are shown by default");
+		check(!HudPrefs.togglePartyFrames() && !HudPrefs.showPartyFrames(), "the key hides the party frames");
+		HudPrefs.setFile(() -> file);
+		check(!HudPrefs.showPartyFrames(), "hidden party frames stay hidden after a restart");
+		check(HudPrefs.togglePartyFrames(), "pressing the key again shows them");
+		Files.writeString(file, "not json");
+		HudPrefs.setFile(() -> file);
+		check(HudPrefs.showPartyFrames(), "a broken client.json shows the party frames");
+		HudPrefs.setFile(null);
+		check(HudPrefs.showPartyFrames(), "no config folder still shows the party frames");
 	}
 
 	private static void recruits() {

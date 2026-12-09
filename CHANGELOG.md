@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.4
+
+A new key in Controls shows or hides the party frames in the top-left corner; it has no key until you
+pick one, and the choice is kept between sessions. Full notes: [patchnotes/2.0.4.md](patchnotes/2.0.4.md).
+
 ## 2.0.3
 
 Fixes a server crash on every version when a band was on the Focus order and none of that player's sellswords were
