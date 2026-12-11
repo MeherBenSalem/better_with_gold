@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.5
 
 A new key in Controls moves the party frames to the next corner of the screen (top left, top right, bottom right,
-bottom left). It has no key until you pick one, and the corner is kept between sessions.
+bottom left). It has no key until you pick one, and the corner is kept between sessions. Full notes:
+[patchnotes/2.0.5.md](patchnotes/2.0.5.md).
 
 ## 2.0.4
 
