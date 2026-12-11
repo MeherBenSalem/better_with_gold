@@ -202,6 +202,21 @@ public final class CoreRegression {
 		Files.writeString(file, "not json");
 		HudPrefs.setFile(() -> file);
 		check(HudPrefs.showPartyFrames(), "a broken client.json shows the party frames");
+		HudPrefs.setFile(() -> file);
+		check(HudPrefs.partyFramesCorner() == HudPrefs.Corner.TOP_LEFT, "party frames start in the top-left corner");
+		check(HudPrefs.movePartyFrames() == HudPrefs.Corner.TOP_RIGHT, "the move key goes to the top-right corner");
+		check(HudPrefs.movePartyFrames() == HudPrefs.Corner.BOTTOM_RIGHT, "then the bottom-right corner");
+		HudPrefs.setFile(() -> file);
+		check(HudPrefs.partyFramesCorner() == HudPrefs.Corner.BOTTOM_RIGHT, "the corner is kept after a restart");
+		check(HudPrefs.showPartyFrames(), "moving the frames keeps them shown");
+		HudPrefs.movePartyFrames();
+		check(HudPrefs.movePartyFrames() == HudPrefs.Corner.TOP_LEFT, "after the bottom-left corner they go back to the top left");
+		Files.writeString(file, "{\"partyFramesCorner\":\"Bottom Left\"}");
+		HudPrefs.setFile(() -> file);
+		check(HudPrefs.partyFramesCorner() == HudPrefs.Corner.BOTTOM_LEFT, "a hand-edited corner is read");
+		Files.writeString(file, "{\"partyFramesCorner\":\"middle\"}");
+		HudPrefs.setFile(() -> file);
+		check(HudPrefs.partyFramesCorner() == HudPrefs.Corner.TOP_LEFT, "an unknown corner falls back to the top left");
 		HudPrefs.setFile(null);
 		check(HudPrefs.showPartyFrames(), "no config folder still shows the party frames");
 	}

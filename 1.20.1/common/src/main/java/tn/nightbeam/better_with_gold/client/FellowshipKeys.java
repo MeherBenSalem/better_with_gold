@@ -14,6 +14,8 @@ public final class FellowshipKeys {
 	public static final KeyMapping ROSTER = new KeyMapping("key.better_with_gold.roster", GLFW.GLFW_KEY_U, CATEGORY);
 	/** Unbound until the player picks a key in Controls. */
 	public static final KeyMapping TOGGLE_PARTY_FRAMES = new KeyMapping("key.better_with_gold.toggle_party_frames", GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	/** Unbound until the player picks a key in Controls. Moves the party frames to the next corner. */
+	public static final KeyMapping MOVE_PARTY_FRAMES = new KeyMapping("key.better_with_gold.move_party_frames", GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 
 	static {
 		tn.nightbeam.better_with_gold.core.HudPrefs.setFile(() -> tn.nightbeam.better_with_gold.platform.Services.PLATFORM.configDirectory()
@@ -24,7 +26,7 @@ public final class FellowshipKeys {
 	}
 
 	public static List<KeyMapping> all() {
-		return List.of(WHEEL, ROSTER, TOGGLE_PARTY_FRAMES);
+		return List.of(WHEEL, ROSTER, TOGGLE_PARTY_FRAMES, MOVE_PARTY_FRAMES);
 	}
 
 	public static void tick(Minecraft minecraft) {
@@ -39,6 +41,9 @@ public final class FellowshipKeys {
 		}
 		while (TOGGLE_PARTY_FRAMES.consumeClick()) {
 			tn.nightbeam.better_with_gold.core.HudPrefs.togglePartyFrames();
+		}
+		while (MOVE_PARTY_FRAMES.consumeClick()) {
+			tn.nightbeam.better_with_gold.core.HudPrefs.movePartyFrames();
 		}
 		while (ROSTER.consumeClick()) {
 			if (minecraft.screen == null) {

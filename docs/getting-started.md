@@ -19,7 +19,10 @@ Creative and server admins can also use `/fellowship recruit <class> [level]` an
   Fall back, Guard banner, Formation (Line, Wedge, Shield Wall, Circle) and Recall.
 - **Roster:** press **U** (or use an ally with an empty hand) for every ally's level, health, morale, traits,
   ability, stats and Chronicle, plus the Remembrance of the fallen.
-- **Party frames** in the top-left corner show each ally's health, and a red countdown when someone is down.
+- **Party frames** in the top-left corner show each ally's health, and a red countdown when someone is down. In
+  Controls you can pick a key to hide them and a key to move them to another corner of the screen; both choices are
+  kept in `config/better_with_gold/client.json` (`showPartyFrames`, and `partyFramesCorner`: `top_left`, `top_right`,
+  `bottom_right` or `bottom_left`).
 
 ## 3. Keep them standing
 

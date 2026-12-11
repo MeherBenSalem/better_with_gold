@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Party frames in the top-left corner: one frame per ally with its class emblem, name, level and a segmented health
+ * Party frames, in the top-left corner unless the player moved them: one frame per ally with its class emblem, name, level and a segmented health
  * bar whose recent damage drains away behind it; a downed ally's frame pulses red with its bleed-out countdown and
  * revive progress. Drawn on a Canvas, so it is the same on every version.
  */
@@ -32,8 +32,13 @@ public final class PartyHud {
 		long now = System.nanoTime();
 		float dt = lastFrame == 0 ? 0 : Math.min(0.1F, (now - lastFrame) / 1e9F);
 		lastFrame = now;
-		float x = 5;
-		float y = 5;
+		int frames = Math.min(party.size(), MAX_FRAMES);
+		float height = 11 + frames * (H + 2) + 6;
+		tn.nightbeam.better_with_gold.core.HudPrefs.Corner corner = tn.nightbeam.better_with_gold.core.HudPrefs.partyFramesCorner();
+		// On a narrow screen the bottom corners would cover the hotbar and hearts, so they sit above them there.
+		float bottomGap = c.width() < 2 * (W + 10) + 182 ? 50 : 5;
+		float x = corner.right() ? Math.max(5, c.width() - W - 5) : 5;
+		float y = corner.bottom() ? Math.max(5, c.height() - height - bottomGap) : 5;
 		header(c, x, y);
 		y += 11;
 		int shown = 0;
