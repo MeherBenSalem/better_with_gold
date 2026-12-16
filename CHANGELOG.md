@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
 
 Five new keys in Controls, *Sellsword slot 1* to *5* (no key until you pick one), each summon a chosen sellsword
 from camp or send it back; put an ally on a slot from its page in the roster. Slots are kept per player on the server.
+Full notes: [patchnotes/2.1.0.md](patchnotes/2.1.0.md).
 
 ## 2.0.5
 
