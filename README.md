@@ -34,6 +34,7 @@ is required.
 - **Downed, not dead:** crouch beside a downed ally to revive it; Menders revive by themselves. Optional permadeath
   with a Remembrance of the fallen.
 - **Roster** (U) with every ally's **Chronicle**, and **party frames** on the HUD.
+- **Sellsword slots:** five optional keys, each summoning or stowing the ally you put on it from the roster.
 - **Allies travel with you** through log-outs and portals; Recall finds any left behind.
 - Optional link to Remnants | RPG Stats, Skills & Progression (RPG Attribute System).
 

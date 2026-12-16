@@ -29,6 +29,10 @@ public final class Net {
 	public static final String STOW = "stow";
 	public static final String DISMISS = "dismiss";
 	public static final String ROSTER_REQUEST = "roster?";
+	/** Puts an ally ("id") on a sellsword hotkey slot ("s", 1 to 5; 0 takes it off). */
+	public static final String SLOT_ASSIGN = "slot";
+	/** A sellsword hotkey was pressed: summon or stow the ally on slot "s". */
+	public static final String SLOT_TOGGLE = "slot!";
 
 	private Net() {
 	}

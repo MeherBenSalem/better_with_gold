@@ -560,6 +560,7 @@ public final class Warbands {
 		f.headline = Chronicle.headline(r);
 		f.chronicle = Chronicle.lines(r.chronicle);
 		s.fallen.add(0, f);
+		s.slots.replaceAll(id -> id.equals(ally.getUUID().toString()) ? "" : id);
 		while (s.fallen.size() > 64) {
 			s.fallen.remove(s.fallen.size() - 1);
 		}
@@ -715,20 +716,128 @@ public final class Warbands {
 					level.sendParticles(ParticleTypes.POOF, a.getX(), a.getY() + 0.5, a.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
 				}
 				Compat.message(owner, Component.literal(a.record().fullName() + " leaves your service.").withStyle(ChatFormatting.GRAY), false);
+				clearSlot(s, a.getUUID().toString());
 				a.discard();
 				pushRoster(owner);
 				return true;
 			}
 		}
-		boolean removed = s.stowed.removeIf(st -> st.id.equals(which) || AllyRecord.fromJson(st.record).name.equalsIgnoreCase(which));
+		List<String> gone = new ArrayList<>();
+		boolean removed = s.stowed.removeIf(st -> {
+			boolean match = st.id.equals(which) || AllyRecord.fromJson(st.record).name.equalsIgnoreCase(which);
+			if (match) {
+				gone.add(st.id);
+			}
+			return match;
+		});
 		if (!removed) {
-			removed = s.seen.entrySet().removeIf(e -> e.getKey().equals(which) || e.getValue().name.equalsIgnoreCase(which));
+			removed = s.seen.entrySet().removeIf(e -> {
+				boolean match = e.getKey().equals(which) || e.getValue().name.equalsIgnoreCase(which);
+				if (match) {
+					gone.add(e.getKey());
+				}
+				return match;
+			});
 		}
+		gone.forEach(id -> clearSlot(s, id));
 		if (removed) {
 			s.dirty = true;
 			pushRoster(owner);
 		}
 		return removed;
+	}
+
+	// ---- sellsword hotkey slots ----
+
+	private static void clearSlot(WarbandState s, String id) {
+		s.slots.replaceAll(x -> x.equals(id) ? "" : x);
+	}
+
+	/** Whether this ally id is in the leader's warband: in the world, last seen somewhere, or at camp. */
+	private static boolean inRoster(ServerPlayer owner, String id) {
+		WarbandState s = state(owner.getUUID());
+		if (s.seen.containsKey(id) || s.stowed.stream().anyMatch(st -> st.id.equals(id))) {
+			return true;
+		}
+		return liveAllies(owner.getUUID()).stream().anyMatch(a -> a.getUUID().toString().equals(id));
+	}
+
+	/**
+	 * Puts an ally on a sellsword hotkey slot (1 to 5), taking it off any other slot. Slot 0 takes the ally off every
+	 * slot.
+	 */
+	public static void assignSlot(ServerPlayer owner, int slot, String id) {
+		WarbandState s = state(owner.getUUID());
+		if (slot < 0 || slot > WarbandState.HOTKEY_SLOTS || id == null || id.isEmpty() || !inRoster(owner, id)) {
+			return;
+		}
+		clearSlot(s, id);
+		if (slot > 0) {
+			s.slots.set(slot - 1, id);
+		}
+		s.dirty = true;
+		pushRoster(owner);
+	}
+
+	/**
+	 * A sellsword hotkey: summons the ally on that slot from camp, or sends it to camp when it is out. Uses the same
+	 * code as /fellowship summon and /fellowship stow, so recovery times and downed allies are handled the same way.
+	 */
+	public static void toggleSlot(ServerPlayer owner, int slot) {
+		if (slot < 1 || slot > WarbandState.HOTKEY_SLOTS) {
+			return;
+		}
+		WarbandState s = state(owner.getUUID());
+		long now = Compat.gameTime(owner.level());
+		if (now >= s.lastSlotToggle && now - s.lastSlotToggle < 10) {
+			return;
+		}
+		s.lastSlotToggle = now;
+		String id = s.slots.get(slot - 1);
+		if (id.isEmpty()) {
+			Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.slot.empty",
+					"No sellsword on slot %s. Pick one in the roster (U).", slot).withStyle(ChatFormatting.GRAY), true);
+			return;
+		}
+		for (AllyEntity a : liveAllies(owner.getUUID())) {
+			if (a.getUUID().toString().equals(id)) {
+				String name = a.record().name;
+				if (a.isDowned()) {
+					Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.slot.downed",
+							"%s is downed and cannot go to camp.", name).withStyle(ChatFormatting.RED), true);
+					return;
+				}
+				int n = stowByName(owner, id);
+				if (n > 0) {
+					Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.slot.stowed",
+							"%s sent to camp.", name).withStyle(ChatFormatting.GOLD), true);
+				}
+				return;
+			}
+		}
+		for (WarbandState.Stowed st : s.stowed) {
+			if (st.id.equals(id)) {
+				String name = AllyRecord.fromJson(st.record).name;
+				// summon() itself says when the ally is still recovering.
+				if (summon(owner, id) > 0) {
+					Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.slot.summoned",
+							"%s summoned from camp.", name).withStyle(ChatFormatting.GOLD), true);
+				}
+				return;
+			}
+		}
+		WarbandState.Seen seen = s.seen.get(id);
+		if (seen != null) {
+			Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.slot.away",
+					"%s is away (last seen at %s %s %s). Use Recall to bring them back.", seen.name, (int) seen.x, (int) seen.y, (int) seen.z)
+					.withStyle(ChatFormatting.GRAY), true);
+			return;
+		}
+		clearSlot(s, id);
+		s.dirty = true;
+		Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.slot.gone",
+				"The sellsword on slot %s is no longer in your warband.", slot).withStyle(ChatFormatting.GRAY), true);
+		pushRoster(owner);
 	}
 
 	// ---- orders ----
@@ -1290,6 +1399,9 @@ public final class Warbands {
 			allies.add(rosterEntry(st.id, r, state, where, max, max));
 		}
 		msg.add("allies", allies);
+		JsonArray slots = new JsonArray();
+		s.slots.forEach(slots::add);
+		msg.add("slots", slots);
 		JsonArray fallen = new JsonArray();
 		for (WarbandState.Fallen f : s.fallen) {
 			JsonObject o = new JsonObject();

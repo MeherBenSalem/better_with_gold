@@ -227,6 +227,8 @@ public final class Fellowship {
 			case Net.SUMMON -> Warbands.summon(player, Net.string(msg, "id", "all"));
 			case Net.STOW -> Warbands.stowByName(player, Net.string(msg, "id", ""));
 			case Net.DISMISS -> Warbands.dismiss(player, Net.string(msg, "id", ""));
+			case Net.SLOT_ASSIGN -> Warbands.assignSlot(player, Net.integer(msg, "s", -1), Net.string(msg, "id", ""));
+			case Net.SLOT_TOGGLE -> Warbands.toggleSlot(player, Net.integer(msg, "s", -1));
 			case Net.ROSTER_REQUEST -> {
 				Warbands.watchRoster(player);
 				Warbands.sendRoster(player);

@@ -14,6 +14,7 @@ need permission level 2 (operators, cheats on).
 | `/fellowship recall` | Brings every ally to you, loading the chunk where a missing one was last seen, and summons everyone ready at camp |
 | `/fellowship summon [name\|all]` | Brings allies back from camp |
 | `/fellowship stow <name\|all>` | Sends allies to camp (they keep everything) |
+| *Sellsword slot 1-5* keys | Not a command: each key summons or stows the ally you put on that slot in the roster, with the same checks as `summon` and `stow` |
 | `/fellowship dismiss <name>` | Releases an ally from service for good |
 | `/fellowship chronicle <name>` | Prints an ally's Chronicle in chat |
 | `/fellowship remembrance` | Lists the fallen (permadeath) |

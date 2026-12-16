@@ -1,13 +1,18 @@
 package tn.nightbeam.better_with_gold.client;
 
+import tn.nightbeam.better_with_gold.net.Net;
+
+import com.google.gson.JsonObject;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-/** Key bindings: hold G for the command wheel, U for the roster. Minecraft 1.20.1 edition. */
+/** Key bindings: hold G for the command wheel, U for the roster, and five unbound sellsword slots. Minecraft 1.20.1 edition. */
 public final class FellowshipKeys {
 	public static final String CATEGORY = "key.categories.better_with_gold";
 	public static final KeyMapping WHEEL = new KeyMapping("key.better_with_gold.command_wheel", GLFW.GLFW_KEY_G, CATEGORY);
@@ -16,6 +21,14 @@ public final class FellowshipKeys {
 	public static final KeyMapping TOGGLE_PARTY_FRAMES = new KeyMapping("key.better_with_gold.toggle_party_frames", GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
 	/** Unbound until the player picks a key in Controls. Moves the party frames to the next corner. */
 	public static final KeyMapping MOVE_PARTY_FRAMES = new KeyMapping("key.better_with_gold.move_party_frames", GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+	/** Sellsword slots 1 to 5, unbound until the player picks keys in Controls. Each summons or stows its ally. */
+	public static final KeyMapping[] SLOTS = new KeyMapping[5];
+
+	static {
+		for (int i = 0; i < SLOTS.length; i++) {
+			SLOTS[i] = new KeyMapping("key.better_with_gold.slot_" + (i + 1), GLFW.GLFW_KEY_UNKNOWN, CATEGORY);
+		}
+	}
 
 	static {
 		tn.nightbeam.better_with_gold.core.HudPrefs.setFile(() -> tn.nightbeam.better_with_gold.platform.Services.PLATFORM.configDirectory()
@@ -26,7 +39,9 @@ public final class FellowshipKeys {
 	}
 
 	public static List<KeyMapping> all() {
-		return List.of(WHEEL, ROSTER, TOGGLE_PARTY_FRAMES, MOVE_PARTY_FRAMES);
+		List<KeyMapping> all = new ArrayList<>(List.of(WHEEL, ROSTER, TOGGLE_PARTY_FRAMES, MOVE_PARTY_FRAMES));
+		all.addAll(Arrays.asList(SLOTS));
+		return all;
 	}
 
 	public static void tick(Minecraft minecraft) {
@@ -44,6 +59,13 @@ public final class FellowshipKeys {
 		}
 		while (MOVE_PARTY_FRAMES.consumeClick()) {
 			tn.nightbeam.better_with_gold.core.HudPrefs.movePartyFrames();
+		}
+		for (int i = 0; i < SLOTS.length; i++) {
+			while (SLOTS[i].consumeClick()) {
+				JsonObject msg = Net.message(Net.SLOT_TOGGLE);
+				msg.addProperty("s", i + 1);
+				ClientFellowship.send(msg);
+			}
 		}
 		while (ROSTER.consumeClick()) {
 			if (minecraft.screen == null) {

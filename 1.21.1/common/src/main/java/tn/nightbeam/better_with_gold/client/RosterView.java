@@ -5,6 +5,7 @@ import tn.nightbeam.better_with_gold.net.Net;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,6 +82,25 @@ public final class RosterView {
 			out.add(e.getAsJsonObject());
 		}
 		return out;
+	}
+
+	/** The sellsword hotkey slot (1 to 5) this ally id is on, or 0. */
+	private static int slotOf(String id) {
+		JsonObject data = ClientFellowship.rosterData();
+		if (id.isEmpty() || data == null || !data.has("slots") || !data.get("slots").isJsonArray()) {
+			return 0;
+		}
+		JsonArray slots = data.getAsJsonArray("slots");
+		for (int i = 0; i < slots.size(); i++) {
+			if (slots.get(i).isJsonPrimitive() && slots.get(i).getAsString().equals(id)) {
+				return i + 1;
+			}
+		}
+		return 0;
+	}
+
+	private static String tr(String key, Object... args) {
+		return Component.translatable(key, args).getString();
 	}
 
 	private static boolean in(double mx, double my, float x0, float y0, float x1, float y1) {
@@ -210,6 +230,12 @@ public final class RosterView {
 				Ui.emblem(c, ex, ry + 4, 18, Net.string(e, "rid", "TANK"), 0x777480, alpha * 0.8F);
 			} else {
 				Ui.emblem(c, ex, ry + 4, 18, Net.string(e, "rid", "TANK"), color, alpha);
+			}
+			int slot = remembrance ? 0 : slotOf(Net.string(e, "id", ""));
+			if (slot > 0) {
+				c.fill(ex + 12, ry + 15, ex + 19, ry + 23, Ui.fade(0xFF221806, alpha));
+				c.rect(ex + 12, ry + 15, ex + 19, ry + 23, Ui.fade(Ui.GOLD, alpha));
+				c.centered(String.valueOf(slot), ex + 15.6F, ry + 16.6F, 0.5F, Ui.fade(Ui.GOLD_HI, alpha), true);
 			}
 			float nx = ex + 23;
 			c.text(Net.string(e, "name", "?"), nx, ry + 4.5F, 0.72F, Ui.fade(sel ? Ui.GOLD_HI : remembrance ? 0xFFC8C4D0 : Ui.TEXT, alpha), true);
@@ -355,6 +381,7 @@ public final class RosterView {
 		boolean confirming = confirmDismiss.equals(id);
 		String label = confirming ? "Click again to dismiss" : "Dismiss";
 		float dw = c.textWidth(label) * 0.7F + 16;
+		slotPicker(c, Net.string(e, "name", "?"), id, x1 - dw - 8, by2, mx, my, alpha);
 		action(c, label, x1 - dw, by2, true, mx, my, alpha, () -> {
 			if (confirmDismiss.equals(id)) {
 				send(Net.DISMISS, id);
@@ -364,6 +391,43 @@ public final class RosterView {
 				confirmDismiss = id;
 			}
 		});
+	}
+
+	/** Five numbered boxes, right-aligned to {@code right}: click one to put this ally on that hotkey slot. */
+	private void slotPicker(Canvas c, String name, String id, float right, float y, double mx, double my, float alpha) {
+		if (id.isEmpty()) {
+			return;
+		}
+		int current = slotOf(id);
+		float box = 11;
+		float gap = 2;
+		float x = right - FellowshipKeys.SLOTS.length * (box + gap) + gap;
+		String caption = tr("screen.better_with_gold.roster.slot");
+		c.text(caption, x - 4 - c.textWidth(caption) * 0.55F, y + 3.6F, 0.55F, Ui.fade(Ui.DIM, alpha), true);
+		for (int i = 0; i < FellowshipKeys.SLOTS.length; i++) {
+			int slot = i + 1;
+			float bx = x + i * (box + gap);
+			boolean on = current == slot;
+			boolean hover = in(mx, my, bx, y, bx + box, y + 13);
+			c.fill(bx - 0.5F, y - 0.5F, bx + box + 0.5F, y + 13.5F, Ui.fade(0xFF050507, alpha));
+			c.gradient(bx, y, bx + box, y + 13, Ui.fade(on ? 0xFF4A3812 : hover ? 0xFF22202C : 0xFF16151E, alpha),
+					Ui.fade(on ? 0xFF221806 : 0xFF0E0D14, alpha));
+			c.rect(bx, y, bx + box, y + 13, Ui.fade(on ? Ui.GOLD : hover ? 0xAAE8B63E : 0x55C8A04A, alpha));
+			c.centered(String.valueOf(slot), bx + box / 2, y + 3.4F, 0.65F, Ui.fade(on ? Ui.GOLD_HI : hover ? Ui.TEXT : Ui.DIM, alpha), true);
+			if (hover) {
+				var key = FellowshipKeys.SLOTS[i];
+				String keyName = key.isUnbound() ? tr("screen.better_with_gold.roster.slot.unbound") : key.getTranslatedKeyMessage().getString();
+				tip = new Tip(tr("key.better_with_gold.slot_" + slot),
+						tr(on ? "screen.better_with_gold.roster.slot.clear" : "screen.better_with_gold.roster.slot.assign", name, keyName), Ui.GOLD);
+			}
+			buttons.add(new Button(bx, y, bx + box, y + 13, () -> {
+				JsonObject msg = Net.message(Net.SLOT_ASSIGN);
+				msg.addProperty("s", on ? 0 : slot);
+				msg.addProperty("id", id);
+				ClientFellowship.send(msg);
+				lastRequest = -1000;
+			}));
+		}
 	}
 
 	private void portrait(Canvas c, JsonObject e, float x0, float y0, float x1, float y1, int color, String role, String state,

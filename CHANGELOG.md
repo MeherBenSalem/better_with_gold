@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Five new keys in Controls, *Sellsword slot 1* to *5* (no key until you pick one), each summon a chosen sellsword
+from camp or send it back; put an ally on a slot from its page in the roster. Slots are kept per player on the server.
+
 ## 2.0.5
 
 A new key in Controls moves the party frames to the next corner of the screen (top left, top right, bottom right,

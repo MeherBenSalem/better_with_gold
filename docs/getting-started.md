@@ -23,6 +23,11 @@ Creative and server admins can also use `/fellowship recruit <class> [level]` an
   Controls you can pick a key to hide them and a key to move them to another corner of the screen; both choices are
   kept in `config/better_with_gold/client.json` (`showPartyFrames`, and `partyFramesCorner`: `top_left`, `top_right`,
   `bottom_right` or `bottom_left`).
+- **Sellsword slots:** Controls has five keys, *Sellsword slot 1* to *5*, with no key until you pick one. In the
+  roster, click a number next to **Hotkey** under an ally to put it on that slot (click the lit number again to take
+  it off). The slot's key then summons that ally from camp, or sends it to camp when it is out, exactly like
+  `/fellowship summon <name>` and `/fellowship stow <name>`: an ally still recovering stays at camp, and a downed
+  ally can't be sent away. Slots are saved with your warband on the server, so they survive logging out.
 
 ## 3. Keep them standing
 
