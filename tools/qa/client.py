@@ -50,7 +50,12 @@ class Session:
 
     def window(self):
         out = subprocess.run(['xdotool', 'search', '--name', 'Minecraft'], env=self.env, capture_output=True, text=True).stdout.split()
-        return out[-1] if out else None
+        # The dev server's own window ("Minecraft server") and 26.3's hidden helper window match the search too.
+        for w in reversed(out):
+            name = subprocess.run(['xdotool', 'getwindowname', w], env=self.env, capture_output=True, text=True).stdout
+            if 'Minecraft server' not in name and 'Hidden Utility' not in name:
+                return w
+        return None
 
     def focus(self):
         w = self.window()
