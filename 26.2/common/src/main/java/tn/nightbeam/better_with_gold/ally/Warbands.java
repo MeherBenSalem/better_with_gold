@@ -490,19 +490,87 @@ public final class Warbands {
 				return InteractionResult.CONSUME;
 			}
 		}
-		if (player.isShiftKeyDown() && !stack.isEmpty() && (Compat.isWeapon(stack) || Compat.isArmor(stack) || stack.is(Items.SHIELD))) {
+		if (player.isShiftKeyDown() && Gear.slotFor(ally, stack) != null) {
 			String given = stack.getHoverName().getString();
-			ItemStack old = ally.equip(stack);
+			ItemStack old = Gear.equip(ally, stack);
 			consume(player, stack);
 			if (!old.isEmpty()) {
 				Compat.giveBack(player, old);
 			}
-			Compat.playSound(level, ally.getX(), ally.getY(), ally.getZ(), "minecraft:item.armor.equip_generic", 1.0F, 1.0F);
+			gearSound(ally);
 			Compat.message(player, Component.literal(r.name + " takes " + given + ".").withStyle(ChatFormatting.GRAY), true);
 			return InteractionResult.CONSUME;
 		}
 		openRoster(player, ally);
 		return InteractionResult.CONSUME;
+	}
+
+	// ---- the roster's Equipment tab ----
+
+	/** The leader's own ally, standing and close enough to trade gear with; tells the leader when it is not. */
+	private static AllyEntity gearPartner(ServerPlayer owner, String id) {
+		if (!owner.isAlive() || owner.isSpectator()) {
+			return null;
+		}
+		for (AllyEntity a : liveAllies(owner.getUUID())) {
+			if (!a.getUUID().toString().equals(id)) {
+				continue;
+			}
+			if (a.isDowned()) {
+				Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.gear.downed",
+						"%s is downed. Revive them first.", a.record().name).withStyle(ChatFormatting.RED), true);
+				return null;
+			}
+			if (!Gear.inReach(a, owner)) {
+				Compat.message(owner, Component.translatableWithFallback("message.better_with_gold.gear.far",
+						"%s is too far away to trade gear.", a.record().name).withStyle(ChatFormatting.GRAY), true);
+				return null;
+			}
+			return a;
+		}
+		return null;
+	}
+
+	/**
+	 * Hands an ally the item in one of the leader's 36 inventory slots; what the ally wore there comes back into that
+	 * slot. {@code itemId} is what the client saw, so a click on an outdated inventory never gives away something else.
+	 */
+	public static void giveGear(ServerPlayer owner, String id, int index, String itemId) {
+		AllyEntity ally = index < 0 || index >= 36 ? null : gearPartner(owner, id);
+		if (ally == null) {
+			return;
+		}
+		ItemStack stack = owner.getInventory().getItem(index);
+		if (stack.isEmpty() || !Compat.itemId(stack.getItem()).equals(itemId) || Gear.slotFor(ally, stack) == null) {
+			return;
+		}
+		ItemStack old = Gear.equip(ally, stack);
+		consume(owner, stack);
+		if (!old.isEmpty()) {
+			if (owner.getInventory().getItem(index).isEmpty()) {
+				owner.getInventory().setItem(index, old);
+			} else {
+				Compat.giveBack(owner, old);
+			}
+		}
+		gearSound(ally);
+		pushRoster(owner);
+	}
+
+	/** Takes back what an ally has in one equipment slot. */
+	public static void takeGear(ServerPlayer owner, String id, String slotName) {
+		EquipmentSlot slot = Gear.byName(slotName);
+		AllyEntity ally = slot == null ? null : gearPartner(owner, id);
+		if (ally == null || ally.getItemBySlot(slot).isEmpty()) {
+			return;
+		}
+		Compat.giveBack(owner, Gear.takeOff(ally, slot));
+		gearSound(ally);
+		pushRoster(owner);
+	}
+
+	private static void gearSound(AllyEntity ally) {
+		Compat.playSound(ally.level(), ally.getX(), ally.getY(), ally.getZ(), "minecraft:item.armor.equip_generic", 1.0F, 1.0F);
 	}
 
 	private static void consume(Player player, ItemStack stack) {
@@ -1374,6 +1442,8 @@ public final class Warbands {
 					: (int) Math.sqrt(a.distanceToSqr(owner)) + " blocks away";
 			JsonObject entry = rosterEntry(a.getUUID().toString(), a.record(), a.isDowned() ? "downed" : "active", where, a.getHealth(), a.getMaxHealth());
 			entry.addProperty("eid", a.getId());
+			entry.addProperty("arm", Math.round(Compat.get(a, "armor") * 10) / 10.0);
+			entry.addProperty("dmg", Math.round(Compat.get(a, "damage") * 10) / 10.0);
 			allies.add(entry);
 		}
 		for (Map.Entry<String, WarbandState.Seen> e : s.seen.entrySet()) {

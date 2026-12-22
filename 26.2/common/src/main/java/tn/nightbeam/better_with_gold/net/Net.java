@@ -33,6 +33,10 @@ public final class Net {
 	public static final String SLOT_ASSIGN = "slot";
 	/** A sellsword hotkey was pressed: summon or stow the ally on slot "s". */
 	public static final String SLOT_TOGGLE = "slot!";
+	/** Equipment tab: hand ally "id" the item in inventory slot "i", which the client saw as item "n". */
+	public static final String GEAR_GIVE = "gear+";
+	/** Equipment tab: take back what ally "id" has in equipment slot "s" (head, chest, legs, feet, mainhand, offhand). */
+	public static final String GEAR_TAKE = "gear-";
 
 	private Net() {
 	}

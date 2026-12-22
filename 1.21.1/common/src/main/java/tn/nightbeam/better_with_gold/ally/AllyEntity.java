@@ -10,6 +10,7 @@ import tn.nightbeam.better_with_gold.ally.goal.AllyTargetGoal;
 import tn.nightbeam.better_with_gold.ally.goal.AllyWanderGoal;
 import tn.nightbeam.better_with_gold.compat.Compat;
 import tn.nightbeam.better_with_gold.core.AllyClass;
+import tn.nightbeam.better_with_gold.core.AllyMotion;
 import tn.nightbeam.better_with_gold.core.AllyRecord;
 import tn.nightbeam.better_with_gold.core.Chronicle;
 import tn.nightbeam.better_with_gold.core.ClassCatalog;
@@ -51,7 +52,6 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 import java.util.UUID;
@@ -80,6 +80,8 @@ public class AllyEntity extends PathfinderMob implements OwnableEntity {
 	private String plate = "";
 	private boolean statsDirty = true;
 	private long lastLastStand = -100000;
+	/** What the model needs to remember between ticks; only ticked on the client. */
+	private final AllyMotion motion = new AllyMotion();
 
 	public AllyEntity(EntityType<? extends AllyEntity> type, Level level) {
 		super(type, level);
@@ -204,6 +206,11 @@ public class AllyEntity extends PathfinderMob implements OwnableEntity {
 
 	public float reviveFraction() {
 		return entityData.get(DATA_REVIVE) / 100f;
+	}
+
+	/** Client side: stance, attack and lean for the renderer. */
+	public AllyMotion motion() {
+		return motion;
 	}
 
 	public BlockPos holdPos() {
@@ -488,9 +495,13 @@ public class AllyEntity extends PathfinderMob implements OwnableEntity {
 
 	@Override
 	public void aiStep() {
+		// Vanilla advances the arm swing for monsters and players only; without this an ally's attack never shows.
+		updateSwingTime();
 		super.aiStep();
 		if (level() instanceof ServerLevel server && isAlive()) {
 			serverTick(server);
+		} else if (level().isClientSide()) {
+			motion.tick(isAggressive(), Compat.swingProgress(this), Compat.swingsOffhand(this), yBodyRot, onGround() || isInWater() || isPassenger());
 		}
 	}
 
@@ -617,15 +628,6 @@ public class AllyEntity extends PathfinderMob implements OwnableEntity {
 			return InteractionResult.PASS;
 		}
 		return Warbands.interact(this, serverPlayer, player.getItemInHand(hand));
-	}
-
-	/** Puts a piece of gear on the ally and hands back what it wore. */
-	public ItemStack equip(ItemStack stack) {
-		EquipmentSlot slot = stack.is(Items.SHIELD) ? EquipmentSlot.OFFHAND : getEquipmentSlotForItem(stack);
-		ItemStack old = getItemBySlot(slot).copy();
-		setItemSlot(slot, stack.copyWithCount(1));
-		setDropChance(slot, 2.0F);
-		return old;
 	}
 
 	// ---- saving ----

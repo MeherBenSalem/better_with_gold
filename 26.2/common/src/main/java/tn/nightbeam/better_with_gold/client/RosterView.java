@@ -1,18 +1,26 @@
 package tn.nightbeam.better_with_gold.client;
 
+import tn.nightbeam.better_with_gold.ally.AllyEntity;
+import tn.nightbeam.better_with_gold.ally.Gear;
+import tn.nightbeam.better_with_gold.compat.Compat;
 import tn.nightbeam.better_with_gold.net.Net;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The roster: every ally in the world, at camp or recovering, and the Remembrance of the fallen. The selected ally
- * gets a live 3D portrait (when loaded nearby), its bars, six stat tiles, trait and ability chips with tooltips and
+ * The roster: every ally in the world, at camp or recovering, their equipment, and the Remembrance of the fallen. The
+ * selected ally gets a live 3D portrait (when loaded nearby), its bars, six stat tiles, trait and ability chips with tooltips and
  * its Chronicle as a timeline. Drawn on a Canvas so the screen is shared by every version; each version only wraps
  * it in its own Screen.
  */
@@ -28,6 +36,7 @@ public final class RosterView {
 	private String selectedId;
 	private int selected;
 	private boolean remembrance;
+	private boolean equipment;
 	private float scroll;
 	private float listScroll;
 	private long lastRequest = -1000;
@@ -140,11 +149,19 @@ public final class RosterView {
 		float tx = px1 - 8;
 		tx = tab(c, "Remembrance  " + fallen().size(), Icons.SKULL, tx, py0 + 5, remembrance, mouseX, mouseY, open, () -> {
 			remembrance = true;
+			equipment = false;
 			select(0, entries);
 		});
-		tab(c, "Warband  " + allies().size() + "/" + cap, Icons.GUARD_BANNER, tx - 4, py0 + 5, !remembrance, mouseX, mouseY, open, () -> {
+		tx = tab(c, tr("screen.better_with_gold.roster.equipment"), Icons.TANK, tx - 4, py0 + 5, equipment, mouseX, mouseY, open, () -> {
+			// the same ally stays selected when coming from the Warband tab
+			select(remembrance ? 0 : selected, entries);
 			remembrance = false;
-			select(0, entries);
+			equipment = true;
+		});
+		tab(c, "Warband  " + allies().size() + "/" + cap, Icons.GUARD_BANNER, tx - 4, py0 + 5, !remembrance && !equipment, mouseX, mouseY, open, () -> {
+			select(remembrance ? 0 : selected, entries);
+			remembrance = false;
+			equipment = false;
 		});
 		Ui.rule(c, px0 + 8, px1 - 8, py0 + 22, open);
 		if (data == null) {
@@ -166,6 +183,8 @@ public final class RosterView {
 			float fade = open * Ui.ease((System.nanoTime() - selectedAt) / 1e9F / 0.15F);
 			if (remembrance) {
 				renderFallen(c, entries.get(selected), dx0, py0 + 27, px1 - 8, py1 - 22, fade);
+			} else if (equipment) {
+				renderEquipment(c, entries.get(selected), dx0, py0 + 27, px1 - 8, py1 - 22, mouseX, mouseY, fade);
 			} else {
 				renderAlly(c, entries.get(selected), dx0, py0 + 27, px1 - 8, py1 - 22, mouseX, mouseY, fade);
 			}
@@ -391,6 +410,172 @@ public final class RosterView {
 				confirmDismiss = id;
 			}
 		});
+	}
+
+	/**
+	 * The Equipment tab: the ally between its armour and hand slots, and the leader's inventory below. Clicking an item
+	 * hands it over (the server swaps what was worn into the same place); clicking a worn piece takes it back.
+	 */
+	private void renderEquipment(Canvas c, JsonObject e, float x0, float y0, float x1, float y1, double mx, double my, float alpha) {
+		String id = Net.string(e, "id", "");
+		String name = Net.string(e, "name", "?");
+		String state = Net.string(e, "state", "active");
+		int color = Net.integer(e, "col", 0xC8A04A);
+		Player player = Minecraft.getInstance().player;
+		int eid = Net.integer(e, "eid", -1);
+		AllyEntity ally = player != null && eid >= 0 && player.level().getEntity(eid) instanceof AllyEntity a ? a : null;
+		boolean ready = ally != null && state.equals("active") && Gear.inReach(ally, player);
+
+		// worn gear around the portrait
+		float slot = 20;
+		float ph = 98;
+		float step = (ph - slot) / 3;
+		float portraitX = x0 + slot + 5;
+		float handX = portraitX + 76 + 5;
+		portrait(c, e, portraitX, y0, portraitX + 76, y0 + ph, color, Net.string(e, "rid", "TANK"), state, mx, my, alpha);
+		EquipmentSlot[] armor = Gear.armor();
+		for (int i = 0; i < armor.length; i++) {
+			wornSlot(c, id, name, ally, armor[i], x0, y0 + i * step, slot, ready, mx, my, alpha);
+		}
+		EquipmentSlot[] hands = Gear.hands();
+		for (int i = 0; i < hands.length; i++) {
+			wornSlot(c, id, name, ally, hands[i], handX, y0 + i * step, slot, ready, mx, my, alpha);
+		}
+
+		// who it is and what the gear adds up to
+		float nx = handX + slot + 8;
+		c.text(name, nx, y0 + 1, 1.05F, Ui.fade(Ui.opaque(Canvas.mix(color, 0xFFFFFF, 0.2F)), alpha), true);
+		c.text(Net.string(e, "cls", "") + "  ·  Lv " + Net.integer(e, "lv", 1), nx, y0 + 12.5F, 0.6F, Ui.fade(Ui.DIM, alpha), true);
+		float sy = y0 + 23;
+		if (e.has("arm") && e.has("dmg")) {
+			statLine(c, Icons.TANK, tr("screen.better_with_gold.roster.equipment.armor"), Net.string(e, "arm", "0"), nx, sy, x1, alpha);
+			statLine(c, Icons.MELEE, tr("screen.better_with_gold.roster.equipment.attack"), Net.string(e, "dmg", "0"), nx, sy + 11, x1, alpha);
+			sy += 25;
+		}
+		String note = ready ? tr("screen.better_with_gold.roster.equipment.hint") : switch (state) {
+			case "camp", "recovering" -> tr("screen.better_with_gold.roster.equipment.camp", name);
+			case "downed" -> tr("screen.better_with_gold.roster.equipment.downed", name);
+			case "away" -> tr("screen.better_with_gold.roster.equipment.away", name);
+			default -> tr("screen.better_with_gold.roster.equipment.far", name);
+		};
+		for (String line : c.wrap(note, (int) ((x1 - nx) / 0.58F))) {
+			c.text(line, nx, sy, 0.58F, Ui.fade(ready ? Ui.DIM : Ui.AMBER, alpha), true);
+			sy += 7.5F;
+		}
+		if (state.equals("camp")) {
+			action(c, "Summon", nx, sy + 3, false, mx, my, alpha, () -> send(Net.SUMMON, id));
+		} else if (state.equals("away")) {
+			action(c, "Recall", nx, sy + 3, false, mx, my, alpha, () -> ClientFellowship.send(Net.message(Net.RECALL)));
+		}
+
+		// the leader's inventory: three rows and the hotbar, smaller when the screen is short
+		float top = y0 + ph + 10;
+		String caption = tr("screen.better_with_gold.roster.equipment.inventory");
+		c.text(caption, x0, top, 0.6F, Ui.fade(Ui.GOLD, alpha), true);
+		Ui.rule(c, x0 + c.textWidth(caption) * 0.6F + 6, x1, top + 2.5F, alpha * 0.8F);
+		if (player == null) {
+			return;
+		}
+		top += 9;
+		float cell = Math.min(20, (y1 - top - 3) / 4);
+		for (int i = 0; i < 36; i++) {
+			int row = i / 9;
+			// slots 0 to 8 are the hotbar, drawn last as in the inventory screen
+			int index = (i + 9) % 36;
+			float cx = x0 + (i % 9) * cell;
+			float cy = top + row * cell + (row == 3 ? 3 : 0);
+			inventorySlot(c, id, name, ally, player.getInventory().getItem(index), index, cx, cy, cell, ready, mx, my, alpha);
+		}
+	}
+
+	private static void statLine(Canvas c, Icons.Icon icon, String label, String value, float x, float y, float x1, float alpha) {
+		Icons.draw(c, icon, x, y - 1, 8 / 16F, Ui.GOLD, alpha);
+		c.text(label, x + 11, y, 0.6F, Ui.fade(Ui.DIM, alpha), true);
+		c.text(value, Math.min(x1, x + 84) - c.textWidth(value) * 0.6F, y, 0.6F, Ui.fade(Ui.TEXT, alpha), true);
+	}
+
+	private void wornSlot(Canvas c, String id, String name, AllyEntity ally, EquipmentSlot slot, float x, float y, float size, boolean ready,
+						  double mx, double my, float alpha) {
+		ItemStack worn = ally == null ? ItemStack.EMPTY : ally.getItemBySlot(slot);
+		String label = tr("screen.better_with_gold.roster.equipment.slot." + slot.getName());
+		boolean hover = in(mx, my, x, y, x + size, y + size);
+		slotBox(c, x, y, size, hover, !worn.isEmpty(), alpha);
+		if (worn.isEmpty()) {
+			c.centered(label, x + size / 2, y + size / 2 - 2, 0.45F, Ui.fade(Ui.MUTED, alpha), true);
+			if (hover && ally != null) {
+				tip = new Tip(label, tr("screen.better_with_gold.roster.equipment.empty"), Ui.GOLD);
+			}
+			return;
+		}
+		if (alpha > 0.5F) {
+			c.stack(worn, x + 2, y + 2, size - 4);
+		}
+		if (hover) {
+			tip = itemTip(worn, ready ? tr("screen.better_with_gold.roster.equipment.take", name) : "");
+		}
+		if (ready) {
+			buttons.add(new Button(x, y, x + size, y + size, () -> {
+				JsonObject msg = Net.message(Net.GEAR_TAKE);
+				msg.addProperty("id", id);
+				msg.addProperty("s", slot.getName());
+				ClientFellowship.send(msg);
+				lastRequest = -1000;
+			}));
+		}
+	}
+
+	private void inventorySlot(Canvas c, String id, String name, AllyEntity ally, ItemStack stack, int index, float x, float y, float cell,
+							   boolean ready, double mx, double my, float alpha) {
+		float size = cell - 1;
+		EquipmentSlot target = ally == null ? null : Gear.slotFor(ally, stack);
+		boolean usable = ready && target != null;
+		boolean hover = !stack.isEmpty() && in(mx, my, x, y, x + size, y + size);
+		slotBox(c, x, y, size, hover && usable, usable, alpha);
+		if (stack.isEmpty()) {
+			return;
+		}
+		if (alpha > 0.5F) {
+			float pad = Math.max(0.5F, (size - 16) / 2);
+			c.stack(stack, x + pad, y + pad, size - 2 * pad);
+			if (!usable) {
+				c.veil(x + 1, y + 1, x + size - 1, y + size - 1, 0xA00C0D14);
+			}
+		}
+		if (hover) {
+			tip = itemTip(stack, usable ? tr("screen.better_with_gold.roster.equipment.give", name) : "");
+		}
+		if (usable) {
+			String itemId = Compat.itemId(stack.getItem());
+			buttons.add(new Button(x, y, x + size, y + size, () -> {
+				JsonObject msg = Net.message(Net.GEAR_GIVE);
+				msg.addProperty("id", id);
+				msg.addProperty("i", index);
+				msg.addProperty("n", itemId);
+				ClientFellowship.send(msg);
+				lastRequest = -1000;
+			}));
+		}
+	}
+
+	private static void slotBox(Canvas c, float x, float y, float size, boolean hover, boolean lit, float alpha) {
+		c.fill(x, y, x + size, y + size, Ui.fade(hover ? 0xFF2A2638 : 0xFF14131C, alpha));
+		c.rect(x, y, x + size, y + size, Ui.fade(hover ? Ui.GOLD_HI : lit ? 0xAAC8A04A : 0x33C8A04A, alpha));
+	}
+
+	/** The item's own tooltip in Fellowship's frame, with what a click does on the last line. */
+	private static Tip itemTip(ItemStack stack, String action) {
+		List<Component> lines = Screen.getTooltipFromItem(Minecraft.getInstance(), stack);
+		StringBuilder body = new StringBuilder();
+		for (int i = 1; i < lines.size(); i++) {
+			String line = lines.get(i).getString();
+			if (!line.isBlank()) {
+				body.append(body.length() == 0 ? "" : "\n").append(line);
+			}
+		}
+		if (!action.isEmpty()) {
+			body.append(body.length() == 0 ? "" : "\n").append(action);
+		}
+		return new Tip(lines.isEmpty() ? "" : lines.get(0).getString(), body.toString(), Ui.GOLD_HI);
 	}
 
 	/** Five numbered boxes, right-aligned to {@code right}: click one to put this ally on that hotkey slot. */

@@ -188,6 +188,31 @@ public final class GuiCanvas implements Canvas {
 	}
 
 	@Override
+	public void stack(ItemStack stack, float x, float y, float size) {
+		if (stack.isEmpty()) {
+			return;
+		}
+		flush();
+		g.pose().pushPose();
+		g.pose().translate(x, y, 0);
+		g.pose().scale(size / 16f, size / 16f, 1);
+		g.renderItem(stack, 0, 0);
+		g.renderItemDecorations(font, stack, 0, 0);
+		g.pose().popPose();
+	}
+
+	@Override
+	public void veil(float x0, float y0, float x1, float y1, int argb) {
+		flush();
+		g.pose().pushPose();
+		// items are drawn at depth 150 and their counts at 200
+		g.pose().translate(0, 0, 210);
+		fill(x0, y0, x1, y1, argb);
+		flush();
+		g.pose().popPose();
+	}
+
+	@Override
 	public void text(String text, float x, float y, float scale, int argb, boolean shadow) {
 		if (((argb >>> 24) & 0xFF) < 6 || text.isEmpty()) {
 			return;

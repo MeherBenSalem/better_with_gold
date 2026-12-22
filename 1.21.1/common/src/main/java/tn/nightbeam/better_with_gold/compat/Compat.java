@@ -278,6 +278,15 @@ public final class Compat {
 		mob.swing(hand);
 	}
 
+	/** How far the current arm swing is, 0 when there is none. */
+	public static float swingProgress(LivingEntity entity) {
+		return entity.getAttackAnim(1.0F);
+	}
+
+	public static boolean swingsOffhand(LivingEntity entity) {
+		return entity.swingingArm == InteractionHand.OFF_HAND;
+	}
+
 	/** Puts a stack back in the player's inventory, dropping it at their feet when it is full. */
 	public static void giveBack(Player player, ItemStack stack) {
 		player.getInventory().placeItemBackInInventory(stack);

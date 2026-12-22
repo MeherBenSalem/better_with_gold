@@ -94,7 +94,7 @@ jobs:
           DISPLAY: ":1"
         run: |
           [[ "$SCRIPT" =~ ^[a-z_]+\.py$ ]] || { echo "::error::Bad script name"; exit 1; }
-          mkdir -p "$QA_LOGS/shots"
+          mkdir -p "$QA_LOGS/shots"; rm -f /tmp/fs-qa/shots/*
           Xvfb :1 -screen 0 1920x1080x24 +extension GLX >/tmp/xvfb.log 2>&1 &
           bash tools/qa/devrun.sh prepare-server "$MC" "$LOADER"
           bash tools/qa/devrun.sh start-server "$MC" "$LOADER"
@@ -110,15 +110,22 @@ jobs:
         run: |
           grep -hE 'ERROR|Exception|better_with_gold.*(WARN|Error)' /tmp/fs-qa/*.log | sort | uniq -c | sort -rn | head -30 || true
           for f in $(find /tmp/fs-qa/shots -name '*.png' | sort | head -30); do
-            name=$(basename "$f")
-            convert "$f" -resize '1280x1280>' -quality 80 /tmp/p.jpg
-            echo "BEGIN PICTURE ${name%.png}.jpg"
-            base64 -w 1000 /tmp/p.jpg
+            name=$(basename "$f" .png).jpg
+            convert "$f" -resize '1280x1280>' -quality 80 "/tmp/$name"
+            echo "BEGIN PICTURE $name"
+            base64 -w 1000 "/tmp/$name"
+            echo "END PICTURE"
+          done
+          for f in $(find /tmp/fs-qa/shots -name '*.gif' -size -1500k | sort); do
+            echo "BEGIN PICTURE $(basename "$f")"
+            base64 -w 1000 "$f"
             echo "END PICTURE"
           done
       - uses: actions/upload-artifact@v4
         if: ${{ always() && inputs.inspect == '' }}
         with:
           name: qa-${{ matrix.t.mc }}-${{ matrix.t.loader }}
-          path: /tmp/fs-qa/
+          path: |
+            /tmp/fs-qa/
+            !/tmp/fs-qa/frames-*
           if-no-files-found: warn

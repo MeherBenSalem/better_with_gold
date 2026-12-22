@@ -12,6 +12,7 @@ SHARED=(
   ally/AllyCombat.java
   ally/Fellowship.java
   ally/Fx.java
+  ally/Gear.java
   ally/RasBridge.java
   ally/Sellswords.java
   ally/Threat.java

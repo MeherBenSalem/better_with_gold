@@ -1,5 +1,7 @@
 package tn.nightbeam.better_with_gold.client;
 
+import net.minecraft.world.item.ItemStack;
+
 import java.util.List;
 
 /**
@@ -32,6 +34,12 @@ public interface Canvas {
 	}
 
 	void item(String itemId, float x, float y, float size);
+
+	/** Draws a real item stack with its enchantment glint, count and durability bar. */
+	void stack(ItemStack stack, float x, float y, float size);
+
+	/** A fill that also covers items drawn before it, to dim them. */
+	void veil(float x0, float y0, float x1, float y1, int argb);
 
 	void text(String text, float x, float y, float scale, int argb, boolean shadow);
 

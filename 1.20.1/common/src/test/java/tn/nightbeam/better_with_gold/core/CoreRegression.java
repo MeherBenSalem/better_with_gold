@@ -26,7 +26,105 @@ public final class CoreRegression {
 		config();
 		hudPrefs();
 		recruits();
+		motion();
+		pose();
 		System.out.println("CoreRegression: " + checks + " checks passed");
+	}
+
+	private static void motion() {
+		AllyMotion m = new AllyMotion();
+		check(m.stance(1) == 0 && m.attack(1) < 0, "a new ally stands at ease");
+		for (int i = 0; i < 40; i++) {
+			m.tick(true, 0, false, 0, true);
+		}
+		check(m.stance(1) == 1, "an ally with an enemy reaches its fighting stance");
+		check(m.attack(0) < 0, "no swing, no attack");
+		Set<Integer> cuts = new HashSet<>();
+		for (int n = 0; n < AllyMotion.CUTS; n++) {
+			float last = -1;
+			for (int i = 0; i < AllyMotion.ATTACK_TICKS + 5; i++) {
+				// vanilla's swing runs over 6 ticks
+				m.tick(true, i < 6 ? i / 6F : 0, false, 0, true);
+				float now = m.attack(0);
+				if (now >= 0) {
+					check(now > last, "an attack only moves forward");
+					last = now;
+				}
+			}
+			check(last > 0.8F, "an attack plays to its end");
+			check(m.attack(0) < 0, "an attack ends");
+			cuts.add(m.cut());
+		}
+		check(cuts.size() == AllyMotion.CUTS, "repeated attacks go through every cut");
+		for (int i = 0; i < 60; i++) {
+			m.tick(false, 0, false, 0, true);
+		}
+		check(m.stance(1) == 0, "the stance ends with the fight");
+		m.tick(true, 0.2F, false, 0, true);
+		check(m.cut() == 0, "a new fight starts with the first cut");
+		m.tick(true, 0.1F, true, 0, true);
+		check(m.offhand(), "an off-hand swing is told apart");
+		AllyMotion turning = new AllyMotion();
+		turning.tick(false, 0, false, 179, true);
+		turning.tick(false, 0, false, -179, true);
+		check(turning.lean(1) > 0 && turning.lean(1) < 0.1F, "turning past 180 degrees is a small turn");
+	}
+
+	private static void pose() {
+		AllyPose.Input in = new AllyPose.Input();
+		AllyPose rest = new AllyPose().rest();
+		rest.animate(in);
+		check(Math.abs(rest.head.y) < 0.6F && Math.abs(rest.body.xRot) < 0.05F, "standing still is close to vanilla");
+		// a run into a fight and through every attack, in quarter ticks: nothing jumps and no foot leaves its place
+		for (AllyPose.Style style : AllyPose.Style.values()) {
+			for (int cut = 0; cut < AllyMotion.CUTS; cut++) {
+				AllyPose before = null;
+				for (int i = 0; i < 400; i++) {
+					AllyPose p = new AllyPose().rest();
+					in = new AllyPose.Input();
+					in.style = style;
+					in.armed = true;
+					in.shield = cut != 1;
+					in.age = i / 4F;
+					in.speed = i < 200 ? Math.min(1, i / 60F) : Math.max(0, 1 - (i - 200) / 40F);
+					in.walk = i / 4F * 0.9F;
+					in.stance = Math.max(0, Math.min(1, (i - 160) / 40F));
+					in.cut = cut;
+					in.attack = i >= 280 && i < 320 ? (i - 280) / 40F : -1;
+					p.animate(in);
+					for (AllyPose.Part part : List.of(p.head, p.body, p.rightArm, p.leftArm, p.rightLeg, p.leftLeg)) {
+						check(Float.isFinite(part.x + part.y + part.z + part.xRot + part.yRot + part.zRot), "every pose is a real number");
+					}
+					for (AllyPose.Part leg : List.of(p.rightLeg, p.leftLeg)) {
+						double foot = leg.y + 12 * Math.cos(leg.xRot);
+						check(foot < 25.2 && foot > 17, "feet stay near the ground, at " + foot);
+					}
+					if (before != null) {
+						check(Math.abs(p.body.y - before.body.y) < 1.2F, "the body does not jump");
+						check(Math.abs(p.rightLeg.xRot - before.rightLeg.xRot) < 0.35F, "the legs do not jump");
+						check(Math.abs(p.rightArm.xRot - before.rightArm.xRot) < 1.3F, "the arm does not jump");
+					}
+					before = p;
+				}
+			}
+		}
+		in = new AllyPose.Input();
+		in.armed = true;
+		in.stance = 1;
+		in.attack = 0.4F;
+		in.age = 0;
+		AllyPose right = new AllyPose().rest();
+		right.animate(in);
+		in.leftHanded = true;
+		AllyPose left = new AllyPose().rest();
+		left.animate(in);
+		check(Math.abs(right.rightArm.xRot - left.leftArm.xRot) < 1e-4 && Math.abs(right.rightArm.yRot + left.leftArm.yRot) < 1e-4
+				&& Math.abs(right.rightArm.x + left.leftArm.x) < 1e-3, "a left-handed ally is the mirror image");
+		in.aiming = true;
+		AllyPose bow = new AllyPose().rest();
+		bow.rightArm.xRot = -1.5F;
+		bow.animate(in);
+		check(bow.rightArm.xRot == -1.5F, "aiming a bow keeps vanilla's arms");
 	}
 
 	private static void threat() {
