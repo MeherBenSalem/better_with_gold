@@ -70,7 +70,8 @@ Version-independent code is edited in `1.21.1/` and copied to the other roots wi
 `tools/qa/` starts a dev server and a client that joins it under Xvfb (`devrun.sh`), and
 `tools/qa/fellowship_checks.py` drives a full play-through over RCON and xdotool: recruiting, following, combat and
 aggro labels, downed and revived, the roster, the command wheel and the Warbanner. Release jars are checked with
-`scripts/verify-jars.py` and `scripts/smoke-client.py`.
+`scripts/verify-jars.py` and `scripts/smoke-client.py`. `.github/workflows/qa.yml` (run by hand) does the same on GitHub
+for any version and loader, and keeps the screenshots and logs.
 
 ## Releasing
 

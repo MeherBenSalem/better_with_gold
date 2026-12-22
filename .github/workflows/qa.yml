@@ -1,0 +1,124 @@
+# In-game checks for Remnants | Fellowship, run by hand only (workflow_dispatch). It never publishes anything.
+#
+# For each target it starts a dev server and a real client on a virtual screen (tools/qa/devrun.sh), drives them with a
+# script from tools/qa/ and keeps the pictures and logs as an artifact. Small copies of the pictures are also printed
+# in the job log (base64 between BEGIN/END PICTURE lines), so they can be read without downloading the artifact.
+#
+#   gh workflow run qa.yml -f targets="1.21.1-fabric 26.3-neoforge" -f script=fellowship_checks.py
+#
+# "inspect" prints the signatures (and, with class#method, the bytecode) of Minecraft classes instead, which helps when
+# porting between versions:  -f targets=26.3-fabric -f inspect="net.minecraft.world.entity.Mob#aiStep"
+
+name: QA client
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Space-separated <minecraft>-<loader> list"
+        default: "1.20.1-fabric 1.20.1-forge 1.21.1-fabric 1.21.1-neoforge 26.2-fabric 26.2-neoforge 26.3-fabric 26.3-neoforge"
+      script:
+        description: "Script in tools/qa/ to run"
+        default: "fellowship_checks.py"
+      inspect:
+        description: "Print these Minecraft classes (class or class#method) instead of starting the game"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.t.outputs.targets }}
+    steps:
+      - id: t
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          list='[]'
+          for t in $TARGETS; do
+            [[ "$t" =~ ^(1\.20\.1|1\.21\.1|26\.2|26\.3)-(fabric|forge|neoforge)$ ]] || { echo "::error::Unknown target $t"; exit 1; }
+            list=$(jq -c --arg mc "${t%-*}" --arg loader "${t##*-}" '. + [{mc: $mc, loader: $loader}]' <<<"$list")
+          done
+          echo "targets=$list" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    name: ${{ matrix.t.mc }}-${{ matrix.t.loader }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        t: ${{ fromJson(needs.plan.outputs.targets) }}
+    env:
+      MC: ${{ matrix.t.mc }}
+      LOADER: ${{ matrix.t.loader }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Pick the Java home and build
+        run: |
+          case "$MC" in 26.*) home=$JAVA_HOME_25_X64 ;; *) home=$JAVA_HOME_21_X64 ;; esac
+          {
+            echo "QA_JAVA_HOME=$home"
+            echo "JAVA_HOME=$home"
+            echo "JAVA_HOME_17=$JAVA_HOME_17_X64"
+          } >> "$GITHUB_ENV"
+          export JAVA_HOME="$home"
+          cd "$MC" && chmod +x gradlew && ./gradlew ":$LOADER:classes" --no-daemon
+      - name: Print Minecraft classes
+        if: ${{ inputs.inspect != '' }}
+        env:
+          INSPECT: ${{ inputs.inspect }}
+        run: python3 tools/qa/inspect_classes.py "$MC" $INSPECT
+      - name: Install the virtual screen
+        if: ${{ inputs.inspect == '' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick ffmpeg python3-pil libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null
+      - name: Play
+        if: ${{ inputs.inspect == '' }}
+        env:
+          SCRIPT: ${{ inputs.script }}
+          QA_LOGS: /tmp/fs-qa
+          DISPLAY: ":1"
+        run: |
+          [[ "$SCRIPT" =~ ^[a-z_]+\.py$ ]] || { echo "::error::Bad script name"; exit 1; }
+          mkdir -p "$QA_LOGS/shots"
+          Xvfb :1 -screen 0 1920x1080x24 +extension GLX >/tmp/xvfb.log 2>&1 &
+          bash tools/qa/devrun.sh prepare-server "$MC" "$LOADER"
+          bash tools/qa/devrun.sh start-server "$MC" "$LOADER"
+          for i in $(seq 1 120); do grep -q 'RCON running' "$QA_LOGS/$LOADER-server.log" 2>/dev/null && break; sleep 3; done
+          grep -q 'RCON running' "$QA_LOGS/$LOADER-server.log" || { tail -60 "$QA_LOGS/$LOADER-server.log"; exit 1; }
+          bash tools/qa/devrun.sh start-client "$MC" "$LOADER"
+          for i in $(seq 1 120); do grep -q 'joined the game' "$QA_LOGS/$LOADER-server.log" && break; sleep 3; done
+          grep -q 'joined the game' "$QA_LOGS/$LOADER-server.log" || { tail -80 "$QA_LOGS/$LOADER-client.log"; exit 1; }
+          sleep 15
+          python3 "tools/qa/$SCRIPT" --shots "$QA_LOGS/shots" --display :1
+      - name: Show the pictures and errors
+        if: ${{ always() && inputs.inspect == '' }}
+        run: |
+          grep -hE 'ERROR|Exception|better_with_gold.*(WARN|Error)' /tmp/fs-qa/*.log | sort | uniq -c | sort -rn | head -30 || true
+          for f in $(find /tmp/fs-qa/shots -name '*.png' | sort | head -30); do
+            name=$(basename "$f")
+            convert "$f" -resize '1280x1280>' -quality 80 /tmp/p.jpg
+            echo "BEGIN PICTURE ${name%.png}.jpg"
+            base64 -w 1000 /tmp/p.jpg
+            echo "END PICTURE"
+          done
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.inspect == '' }}
+        with:
+          name: qa-${{ matrix.t.mc }}-${{ matrix.t.loader }}
+          path: /tmp/fs-qa/
+          if-no-files-found: warn
