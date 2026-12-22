@@ -72,6 +72,7 @@ def equipment(s, shots):
     for i, item in enumerate(KIT):
         s.cmd(f'item replace entity {PLAYER} container.{9 + i} with {item}')
     s.cmd(f'item replace entity {PLAYER} container.15 with minecraft:golden_apple 5', f'item replace entity {PLAYER} container.0 with minecraft:bow')
+    time.sleep(9)  # let the recipe toasts pass, they cover the tabs
     s.key('u')
     time.sleep(3)
     s.shot(shots / 'gear-1-warband.png')
@@ -89,7 +90,7 @@ def equipment(s, shots):
     time.sleep(1)
     s.shot(shots / 'gear-3-worn.png')
     gui(s, *worn(0))
-    check('click takes the chosen piece back', player_count(s, 'minecraft:diamond_helmet') == 1 and not ally_has(s, 'diamond_helmet'))
+    check('click takes the chosen piece back', ally_has(s, 'diamond_boots') and player_count(s, 'minecraft:diamond_helmet') == 1 and not ally_has(s, 'diamond_helmet'))
     s.key('Escape')
     time.sleep(1)
     as_player(s, 'fellowship stow all')
@@ -122,6 +123,7 @@ def animations(s, shots):
         as_player(s, f'fellowship recruit {cls} 8')
         as_player(s, 'fellowship order follow')
         s.tp(0, -60, 0, yaw=0, pitch=8)
+        clear(s, '@e[type=minecraft:item]')
         time.sleep(4)
         if cls == 'bulwark':
             s.cmd(f'tp {ALLY} -9 -60 5')
@@ -129,13 +131,14 @@ def animations(s, shots):
             time.sleep(0.4)
             film(s, shots, 'walk', 14 * stretch, crop='1500x700+200+300', speed=speed)
         # an enemy that does not move or die, to the side so the attack is seen
-        s.cmd(f'tp {ALLY} -1.6 -60 4', 'summon minecraft:zombie 1.2 -60 4 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[90f,0f]}',
-              'effect give @e[type=minecraft:zombie] minecraft:resistance 9999 3 true', 'effect give @e[type=minecraft:zombie] minecraft:regeneration 9999 9 true',
-              'effect give @e[type=minecraft:zombie] minecraft:fire_resistance 9999 0 true')
+        s.cmd(f'tp {ALLY} -1.6 -60 4', 'summon minecraft:husk 1.2 -60 4 {NoAI:1b,PersistenceRequired:1b,Silent:1b,Rotation:[90f,0f]}',
+              'effect give @e[type=minecraft:husk] minecraft:resistance 9999 3 true', 'effect give @e[type=minecraft:husk] minecraft:regeneration 9999 9 true',
+              'effect give @e[type=minecraft:husk] minecraft:fire_resistance 9999 0 true')
         s.tp(0, -60, 0, yaw=0, pitch=8)
+        as_player(s, 'fellowship order charge')
         time.sleep(5 * stretch)
         film(s, shots, f'fight-{cls}', 16 * stretch, crop='1000x760+460+240', speed=speed)
-        clear(s, '@e[type=minecraft:zombie]')
+        clear(s, '@e[type=minecraft:husk]')
     s.cmd('tick rate 20')
     s.hud(True)
 

@@ -28,8 +28,9 @@ are still here.
 - Allies earn experience for every kill they help with and reach **level 20**, with titles at 5, 10, 15 and 20
   (Veteran, Champion, Hero, Legend). **Morale** rises with victories and falls when friends go down; high morale hits
   harder.
-- **Real gear:** crouch and use an ally while holding a weapon, shield or armour piece to hand it over. Their stats
-  are plain attributes, so gear from any mod works.
+- **Real gear:** the roster's **Equipment** tab shows what an ally wears next to your own inventory. Click an item to
+  hand it over, click a worn piece to take it back; or crouch and use the ally with the item in hand. Their stats are
+  plain attributes, so gear from any mod works.
 
 ![Five Classes](https://raw.githubusercontent.com/MeherBenSalem/better_with_gold/main/marketing/images/header-classes.png)
 

@@ -21,6 +21,10 @@ players just when `allowPvp` is on.
 **How many allies can I have?** 6 by default (`partySize`, up to 24). A world-wide cap (`worldAllyCap`, 200) keeps
 large servers playable.
 
+**How do I change an ally's armour or weapon?** Roster (**U**), then the **Equipment** tab: click an item in your
+inventory to hand it over, click a worn piece to take it back. The ally has to be within 16 blocks. Crouching and using
+the ally with the item in hand works too.
+
 **Do allies need food?** No. Gold nuggets and the Golden Fish raise their morale; they heal over time if Hardy, and
 a Mender heals everyone.
 

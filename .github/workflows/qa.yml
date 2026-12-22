@@ -81,11 +81,12 @@ jobs:
         env:
           INSPECT: ${{ inputs.inspect }}
         run: python3 tools/qa/inspect_classes.py "$MC" $INSPECT
+      # No Vulkan driver on purpose: 26.x would use it, and a software Vulkan window stays black on Xvfb.
       - name: Install the virtual screen
         if: ${{ inputs.inspect == '' }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xdotool imagemagick ffmpeg python3-pil libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null
+          sudo apt-get install -y -qq xvfb xdotool imagemagick ffmpeg python3-pil libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 >/dev/null
       - name: Play
         if: ${{ inputs.inspect == '' }}
         env:
@@ -104,6 +105,7 @@ jobs:
           for i in $(seq 1 120); do grep -q 'joined the game' "$QA_LOGS/$LOADER-server.log" && break; sleep 3; done
           grep -q 'joined the game' "$QA_LOGS/$LOADER-server.log" || { tail -80 "$QA_LOGS/$LOADER-client.log"; exit 1; }
           sleep 15
+          grep -iE 'opengl|vulkan|egl|sdl|backend|renderer' "$QA_LOGS/$LOADER-client.log" | head -12 || true
           python3 "tools/qa/$SCRIPT" --shots "$QA_LOGS/shots" --display :1
       - name: Show the pictures and errors
         if: ${{ always() && inputs.inspect == '' }}

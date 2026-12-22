@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Equipment tab in the roster (U).** Shows what a sellsword wears and holds next to your own inventory: click an item
+  to hand it over, click a worn piece to take it back. The sellsword has to be standing within 16 blocks. Crouch and use
+  still works, and gear your sellswords already carry stays where it is.
+- **New sellsword animations.** Walking, running and standing still are smoother, sellswords take up a fighting stance
+  when they have an enemy, and attacks are three different cuts with a follow-through; Menders and Arcanists cast, and
+  the Bulwark's Challenge is a shield bash. Worn armour moves along.
+- **Fixed:** on 1.20.1, 1.21.1 and 26.2 a sellsword's arm never moved when it attacked.
+- Horse and wolf armour can no longer end up in a sellsword's hand.
+
 ## 2.1.0
 
 Five new keys in Controls, *Sellsword slot 1* to *5* (no key until you pick one), each summon a chosen sellsword

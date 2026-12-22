@@ -67,6 +67,14 @@ at the bottom of each section.
 - **The roster portrait is the real entity**, drawn with each version's inventory-portrait call; its name tag is
   hidden for the draw. Allies at camp or away show their class emblem instead.
 
+- **Sellsword animations are plain Java in `core/`.** `AllyMotion` remembers stance, attack and lean per ally;
+  `AllyPose` turns them into a pose in vanilla's model units. Each version's model copies its parts in and out, so all
+  four versions move the same and the maths is covered by the core regression suite. The moves are Fellowship's own; no
+  animation mod or resource pack was used as a source. No animation library is needed.
+- **The Equipment tab is not a container menu.** The roster stays a client screen that sends "give" and "take" messages;
+  the server checks owner, distance, state and the item it was told about, and moves the stack itself. That keeps one
+  screen on every version and loader.
+
 ## Testing
 
 - **One play-through for all nine builds.** `tools/qa/fellowship_checks.py` runs the same checks (recruiting,

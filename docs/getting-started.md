@@ -18,7 +18,7 @@ Creative and server admins can also use `/fellowship recruit <class> [level]` an
 - **Command wheel:** hold **G**, point at an order, let go: Follow, Charge, Focus (your crosshair target), Hold,
   Fall back, Guard banner, Formation (Line, Wedge, Shield Wall, Circle) and Recall.
 - **Roster:** press **U** (or use an ally with an empty hand) for every ally's level, health, morale, traits,
-  ability, stats and Chronicle, plus the Remembrance of the fallen.
+  ability, stats and Chronicle, their equipment, plus the Remembrance of the fallen.
 - **Party frames** in the top-left corner show each ally's health, and a red countdown when someone is down. In
   Controls you can pick a key to hide them and a key to move them to another corner of the screen; both choices are
   kept in `config/better_with_gold/client.json` (`showPartyFrames`, and `partyFramesCorner`: `top_left`, `top_right`,
@@ -44,8 +44,14 @@ it. **Use it in the air** to lift it; the band follows you again.
 
 ## 5. Gear, gold and the Golden Fish
 
-- **Gear:** crouch and use an ally while holding a weapon, shield or armour piece to give it to them; they hand back
-  what they wore. Their stats are plain attributes, so any mod's gear works.
+- **Equipment tab:** open the roster (**U**), pick an ally and click **Equipment**. You see what it wears and holds, its
+  armour and attack, and your own inventory. Click an item to hand it over; whatever it replaces comes back into the same
+  slot. Click a worn piece to take it back. Items a sellsword cannot use are greyed out. The ally has to be standing and
+  within 16 blocks; summon one from camp first.
+- **Without the roster:** crouch and use an ally while holding a weapon, shield or armour piece to give it to them; they
+  hand back what they wore.
+- Their stats are plain attributes, so any mod's gear works. Dismissing an ally does not return its gear, so take it back
+  first.
 - **Golden Fish:** feeding one to an ally restores all its health and adds 30 morale. A gold nugget adds 5 morale.
 - **Gilded Regalia:** each piece of Reinforced Golden Armour you wear adds 3% damage and 5 points of minimum morale
   to allies within 24 blocks.
