@@ -20,6 +20,9 @@ on:
       script:
         description: "Script in tools/qa/ to run"
         default: "fellowship_checks.py"
+      client_env:
+        description: "Extra VAR=value pairs for the client, e.g. SDL_VIDEO_FORCE_EGL=0"
+        default: ""
       inspect:
         description: "Print these Minecraft classes (class or class#method) instead of starting the game"
         default: ""
@@ -86,17 +89,21 @@ jobs:
         if: ${{ inputs.inspect == '' }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xdotool imagemagick ffmpeg python3-pil libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 >/dev/null
+          sudo apt-get install -y -qq xvfb xdotool imagemagick ffmpeg python3-pil libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 openbox x11-utils >/dev/null
       - name: Play
         if: ${{ inputs.inspect == '' }}
         env:
           SCRIPT: ${{ inputs.script }}
           QA_LOGS: /tmp/fs-qa
           DISPLAY: ":1"
+          QA_CLIENT_ENV: ${{ inputs.client_env }}
         run: |
           [[ "$SCRIPT" =~ ^[a-z_]+\.py$ ]] || { echo "::error::Bad script name"; exit 1; }
           mkdir -p "$QA_LOGS/shots"; rm -f /tmp/fs-qa/shots/*
           Xvfb :1 -screen 0 1920x1080x24 +extension GLX >/tmp/xvfb.log 2>&1 &
+          sleep 2
+          # 26.3 windows through SDL3, which wants a window manager to map and focus its window.
+          openbox >/tmp/openbox.log 2>&1 &
           bash tools/qa/devrun.sh prepare-server "$MC" "$LOADER"
           bash tools/qa/devrun.sh start-server "$MC" "$LOADER"
           for i in $(seq 1 120); do grep -q 'RCON running' "$QA_LOGS/$LOADER-server.log" 2>/dev/null && break; sleep 3; done
@@ -106,6 +113,7 @@ jobs:
           grep -q 'joined the game' "$QA_LOGS/$LOADER-server.log" || { tail -80 "$QA_LOGS/$LOADER-client.log"; exit 1; }
           sleep 15
           grep -iE 'opengl|vulkan|egl|sdl|backend|renderer' "$QA_LOGS/$LOADER-client.log" | head -12 || true
+          xwininfo -root -tree | grep -i minecraft || xwininfo -root -tree | head -20
           python3 "tools/qa/$SCRIPT" --shots "$QA_LOGS/shots" --display :1
       - name: Show the pictures and errors
         if: ${{ always() && inputs.inspect == '' }}
