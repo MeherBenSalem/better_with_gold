@@ -113,7 +113,7 @@ jobs:
           grep -q 'joined the game' "$QA_LOGS/$LOADER-server.log" || { tail -80 "$QA_LOGS/$LOADER-client.log"; exit 1; }
           sleep 15
           grep -iE 'opengl|vulkan|egl|sdl|backend|renderer' "$QA_LOGS/$LOADER-client.log" | head -12 || true
-          xwininfo -root -tree | grep -i minecraft || xwininfo -root -tree | head -20
+          xwininfo -root -tree | grep -E ' [0-9]{3,}x[0-9]{3,}' || true
           python3 "tools/qa/$SCRIPT" --shots "$QA_LOGS/shots" --display :1
       - name: Show the pictures and errors
         if: ${{ always() && inputs.inspect == '' }}
